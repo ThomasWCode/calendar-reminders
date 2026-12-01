@@ -272,6 +272,32 @@ class RequestFlowTest {
     }
 
     @Test
+    fun aNewRequestDropsAnOldQuestionEvenIfItFails() = runTest {
+        val reader = Reader(Answer.Question("Which?", listOf("This", "That")))
+        val flow = flow(reader)
+        flow.request()
+        reader.fails = UnknownHostException()
+        flow.send()
+        assertNull(flow.state.value.asked)
+        flow.answer("This")
+        // Never sent: there's no question left for it to answer.
+        assertEquals(2, reader.asked.size)
+    }
+
+    @Test
+    fun aTimeOfDayFromAMovedOccurrenceIsRefusedForTheSeries() = runTest {
+        val moved = timed(seriesId = 5).copy(originalBegin = Instant.EPOCH)
+        val at = Answer.Reminders("Does it.", Scope.Series, listOf(Wish(Method.Popup, at = LocalDateTime.of(2026, 12, 7, 9, 0))))
+        val flow = flow(Reader(at), moved)
+        flow.request()
+        assertTrue(flow.state.value.proposal!!.plan.problems.single().contains("has been moved"))
+        // A length of time is the same for them all.
+        val before = flow(Reader(reminders(Scope.Series, 30)), moved)
+        before.request()
+        assertTrue(before.state.value.proposal!!.plan.problems.isEmpty())
+    }
+
+    @Test
     fun aNewRequestClearsAnOldQuestion() = runTest {
         val flow = flow(Reader(Answer.Question("Which?", emptyList()), Answer.Unreadable("No.")))
         flow.request()

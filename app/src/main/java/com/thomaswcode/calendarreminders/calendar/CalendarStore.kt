@@ -70,7 +70,7 @@ class CalendarStore(context: Context) : ReminderStore {
         }.build()
         val rows = query(
             uri,
-            arrayOf("event_id", "calendar_id", "title", "begin", "end", "allDay", "eventTimezone", "rrule", "rdate", "original_id", "eventStatus"),
+            arrayOf("event_id", "calendar_id", "title", "begin", "end", "allDay", "eventTimezone", "rrule", "rdate", "original_id", "originalInstanceTime", "eventStatus"),
             "visible = 1",
         )
         return CalendarRows.occurrences(rows, calendars())
@@ -83,7 +83,7 @@ class CalendarStore(context: Context) : ReminderStore {
         query(CalendarContract.Events.CONTENT_URI, arrayOf("rrule"), "_id = ? AND deleted = 0", arrayOf(seriesId.toString())).firstOrNull()?.get("rrule")?.ifBlank { null }
 
     override fun stillThere(occurrence: Occurrence): Boolean =
-        occurrences(occurrence.begin, occurrence.begin.plusMillis(1)).any { it.key == occurrence.key }
+        occurrences(occurrence.begin, occurrence.begin.plusMillis(1)).any(occurrence::sameAs)
 
     override fun changedOccurrences(seriesId: Long): List<Long> =
         query(CalendarContract.Events.CONTENT_URI, arrayOf("_id", "eventStatus"), "original_id = ? AND deleted = 0", arrayOf(seriesId.toString()))
@@ -104,9 +104,12 @@ class CalendarStore(context: Context) : ReminderStore {
     }
 
     override fun saveOccurrence(seriesId: Long, begin: Instant, after: List<Reminder>): Long {
-        if (!exists(seriesId)) throw SaveProblem("This event is no longer in the phone's calendar.")
-        // The provider makes no exception of a series without a rule.
-        if (rule(seriesId) == null) throw SaveProblem("Android can't change just one occurrence of this event. Ask for all of them instead, or change it in Google Calendar.")
+        val row = query(CalendarContract.Events.CONTENT_URI, arrayOf("rrule", "_sync_id"), "_id = ? AND deleted = 0", arrayOf(seriesId.toString())).firstOrNull()
+            ?: throw SaveProblem("This event is no longer in the phone's calendar.")
+        // The provider finds a series' occurrences again by its sync id: one not synced yet loses all the others from view.
+        if (row["_sync_id"].isNullOrBlank()) throw SaveProblem("This event hasn't been synced yet, so one occurrence can't be changed on its own. Try again after the phone's next sync, or ask for all occurrences.")
+        // It makes no exception of a series without a rule.
+        if (row["rrule"].isNullOrBlank()) throw SaveProblem("Android can't change just one occurrence of this event. Ask for all of them instead, or change it in Google Calendar.")
         val ops = ArrayList<ContentProviderOperation>()
         ops += ContentProviderOperation.newInsert(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_EXCEPTION_URI, seriesId))
             .withValue(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, begin.toEpochMilli())

@@ -64,6 +64,7 @@ object CalendarRows {
             rule = r["rrule"]?.ifBlank { null },
             seriesId = r.long("original_id"),
             dates = !r["rdate"].isNullOrBlank(),
+            originalBegin = r.long("originalInstanceTime")?.let(Instant::ofEpochMilli),
         )
     }.sortedWith(compareBy({ it.begin }, { it.title }))
 

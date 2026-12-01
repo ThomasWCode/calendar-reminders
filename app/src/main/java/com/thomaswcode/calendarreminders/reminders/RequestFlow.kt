@@ -96,7 +96,9 @@ class RequestFlow(
     private suspend fun request(text: String) {
         // Read again: they may have changed since the screen opened.
         val reminders = withContext(io) { read(occurrence.eventId) }
-        _state.update { it.copy(reminders = reminders) }
+        // A question of Claude's was about the last request, not this one.
+        reply = null
+        _state.update { it.copy(reminders = reminders, asked = null) }
         ask(Conversation(ReminderPrompts.describe(occurrence, _state.value.rule, reminders, text, zone(), now())))
     }
 
@@ -133,7 +135,13 @@ class RequestFlow(
 
     private fun propose(answer: Answer.Reminders): Proposal {
         val before = _state.value.reminders.orEmpty()
-        val plan = ReminderRules.plan(answer.wishes, before, occurrence, answer.scope, zone(), now())
+        val planned = ReminderRules.plan(answer.wishes, before, occurrence, answer.scope, zone(), now())
+        // A time of day here is worked out from where this occurrence is now, which isn't where the series has it.
+        val plan = if (answer.scope == Scope.Series && occurrence.moved && answer.wishes.any { it.at != null }) {
+            planned.copy(problems = planned.problems + "This occurrence has been moved, so a time of day can't be worked out from it for the others. Ask for a length of time before instead, or pick another occurrence.")
+        } else {
+            planned
+        }
         val scopeText = when (answer.scope) {
             null -> null
             Scope.Occurrence -> "${ReminderText.longDay(occurrence.startDate(zone()))} only"

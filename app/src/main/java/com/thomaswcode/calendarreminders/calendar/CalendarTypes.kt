@@ -38,11 +38,20 @@ data class Occurrence(
     val seriesId: Long?,
     /** Whether the series is, or is also, a list of dates (RDATE). */
     val dates: Boolean = false,
+    /** On a changed occurrence: when the series had it. */
+    val originalBegin: Instant? = null,
 ) {
+    /** Whether it's a changed occurrence now at another time than the series has it. */
+    val moved: Boolean get() = seriesId != null && originalBegin != null && originalBegin != begin
+
     val recurring: Boolean get() = rule != null || dates || seriesId != null
 
     /** This occurrence of this row: unique in a list. */
     val key: String get() = "$eventId@${begin.toEpochMilli()}"
+
+    /** Whether [other] is the same event, at the same time and repeating the same way. */
+    fun sameAs(other: Occurrence): Boolean =
+        key == other.key && end == other.end && allDay == other.allDay && rule == other.rule && dates == other.dates && seriesId == other.seriesId
 
     /** The first day, in [zone] (an all-day event's is the same everywhere). */
     fun startDate(zone: ZoneId): LocalDate = begin.atZone(if (allDay) ZoneOffset.UTC else zone).toLocalDate()

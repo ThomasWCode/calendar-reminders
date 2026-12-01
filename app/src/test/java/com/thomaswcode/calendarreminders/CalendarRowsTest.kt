@@ -46,7 +46,19 @@ class CalendarRowsTest {
         assertEquals(listOf(6L, 3L, 7L, 3L), got.map { it.eventId })
         assertEquals(listOf(true, false, true, false), got.map { it.recurring })
         assertEquals(6L, got[2].seriesId)
+        assertFalse(got[2].moved)
         assertNull(got[1].rule)
+    }
+
+    @Test
+    fun movedAndTheSame() {
+        val calendars = CalendarRows.calendars(listOf(calendarRow))
+        fun one(vararg changes: Pair<String, String?>) = CalendarRows.occurrences(listOf(instance + changes), calendars).single()
+        assertTrue(one("original_id" to "6", "originalInstanceTime" to "1000").moved)
+        assertFalse(one("original_id" to "6", "originalInstanceTime" to "2000").moved)
+        assertTrue(one().sameAs(one("title" to "Renamed")))
+        assertFalse(one().sameAs(one("rrule" to "FREQ=DAILY")))
+        assertFalse(one().sameAs(one("end" to "4000")))
     }
 
     @Test
