@@ -18,6 +18,9 @@ data class CalendarInfo(
     /** The most reminders one event takes. */
     val maxReminders: Int,
     val methods: Set<Method>,
+    val account: String = "",
+    /** The account's own calendar, which Google Calendar calls "My calendar". */
+    val primary: Boolean = false,
 )
 
 /** One occurrence of an event (a recurring event has one each time it happens). */

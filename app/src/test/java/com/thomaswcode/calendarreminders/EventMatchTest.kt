@@ -94,11 +94,35 @@ class EventMatchTest {
     }
 
     @Test
-    fun twoAlikeAreToldApartByTheCalendarOrBothGiven() {
-        val mine = at("2026-12-07T14:00", 1)
-        val theirs = timed(calendar = CALENDAR.copy(id = 2, name = "Family"), id = 2)
+    fun theCalendarMustBeTheOneNamed() {
         val time = "Monday 7 Dec  •  14:00–15:00"
-        assertEquals(listOf(2L), find(time, mine, theirs, calendar = listOf("Family", "someone@example.com")).map { it.eventId })
-        assertEquals(listOf(1L, 2L), find(time, mine, theirs, calendar = listOf("My calendar")).map { it.eventId })
+        val me = "me@example.com"
+        val mine = timed(calendar = CALENDAR.copy(account = me, primary = true), id = 1)
+        val lessons = timed(calendar = CALENDAR.copy(id = 2, name = "Lessons", account = me), id = 2)
+        val other = timed(calendar = CALENDAR.copy(id = 3, account = "other@example.com", primary = true), id = 3)
+        val holidays = timed(calendar = CALENDAR.copy(id = 4, name = "Holidays", account = "other@example.com"), id = 4)
+        val all = arrayOf(mine, lessons, other, holidays)
+        assertEquals(listOf(1L), find(time, *all, calendar = listOf("My calendar", me)).map { it.eventId })
+        assertEquals(listOf(2L), find(time, *all, calendar = listOf("Lessons", me)).map { it.eventId })
+        assertEquals(listOf(4L), find(time, *all, calendar = listOf("Holidays")).map { it.eventId })
+        // The only one alike, in another calendar: not it.
+        assertTrue(find(time, mine, calendar = listOf("Hidden one", me)).isEmpty())
+        assertTrue(find(time, other, calendar = listOf("My calendar", me)).isEmpty())
+        // No calendar read: all that fit are offered.
+        assertEquals(4, find(time, *all).size)
+    }
+
+    @Test
+    fun theFirstDayIsTheStart() {
+        val starts7 = allDay(days = 3)
+        val starts9 = allDay(LocalDate.of(2026, 12, 9)).copy(eventId = 12)
+        assertEquals(listOf(11L), find("Monday 7 – Wednesday 9 Dec", starts7, starts9, title = "Trip").map { it.eventId })
+        assertEquals(listOf(12L), find("Wednesday 9 Dec", starts7, starts9, title = "Trip").map { it.eventId })
+        val newYear = allDay(LocalDate.of(2026, 12, 30), days = 4)
+        assertEquals(1, find("30 Dec 2026 – 2 Jan 2027", newYear, title = "Trip").size)
+        assertTrue(find("30 Jan 2026 – 2 Dec 2026", newYear, title = "Trip").isEmpty())
+        // As seen on the phone for one over midnight.
+        assertEquals(1, find("Monday 7 Dec, 22:10 – \nTuesday 8 Dec, 02:00", at("2026-12-07T22:10")).size)
+        assertEquals(1, find("Thursday, 7 Jan 2027", allDay(LocalDate.of(2027, 1, 7)), title = "Trip").size)
     }
 }

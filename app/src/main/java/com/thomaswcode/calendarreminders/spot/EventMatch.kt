@@ -5,6 +5,7 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.Month
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
@@ -26,6 +27,9 @@ object EventMatch {
     /** A clock time; its hour alone only where the text says am or pm ("3–4 pm"), as "7–9 Dec" is dates. */
     private val CLOCK = Regex("""(?<![\d:.])(\d{1,2})[:.](\d{2})(?!\d)""")
     private val HOUR = Regex("""(?<![\d:.])(\d{1,2})(?=\s?(?:[ap]\.?\s?m\b|[–-]\s?\d))""", RegexOption.IGNORE_CASE)
+    private val DAY = Regex("""(?<!\d)\d{1,2}(?!\d)""")
+    private val YEAR = Regex("""\b(19|20)\d{2}\b""")
+    private const val MINE = "My calendar"
     private val SPACES = Regex("""[\s   ]+""")
     private val TITLE_MISSING = setOf("(no title)", "no title")
 
@@ -33,11 +37,15 @@ object EventMatch {
     fun find(spotted: Spotted, all: List<Occurrence>, zone: ZoneId, today: LocalDate, locale: Locale = Locale.getDefault()): List<Occurrence> {
         val title = plain(spotted.title).let { if (it.lowercase() in TITLE_MISSING) "" else it }
         val time = plain(spotted.time)
-        val fits = all.filter { plain(it.title) == title && saysTime(time, it, zone) && saysDay(time, it, zone, today, locale) }
-        if (fits.size < 2) return fits
-        // Two in different calendars: the one the screen names, where that tells them apart.
-        val named = fits.filter { o -> spotted.calendar.any { plain(it) == plain(o.calendar.name) } }
-        return named.ifEmpty { fits }
+        return all.filter { plain(it.title) == title && inCalendar(spotted.calendar, it) && saysTime(time, it, zone) && saysDay(time, it, zone, today, locale) }
+    }
+
+    /** Whether [o]'s calendar is the one the screen names ([lines]: its name, and its account unless it's subscribed to). */
+    private fun inCalendar(lines: List<String>, o: Occurrence): Boolean {
+        val name = lines.firstOrNull()?.let(::plain) ?: return true
+        val account = lines.drop(1).map(::plain).firstOrNull { '@' in it }
+        if (account != null && !account.equals(o.calendar.account, ignoreCase = true)) return false
+        return name == plain(o.calendar.name) || o.calendar.primary && (name == MINE || name.equals(o.calendar.account, ignoreCase = true))
     }
 
     /** The start time [text] shows: where in it, and the hour and minute; null where it shows none. */
@@ -70,15 +78,17 @@ object EventMatch {
             else -> null
         }
         if (near != null && text.contains(near, ignoreCase = true)) return true
-        val months = listOf(Locale.UK, locale).flatMap { l -> listOf(TextStyle.SHORT, TextStyle.FULL).map { day.month.getDisplayName(it, l).removeSuffix(".") } }
-        if (months.none { text.contains(it, ignoreCase = true) } || !has(text, day.dayOfMonth.toString())) return false
+        // The first day and the first month said are the start's, whatever an event of several days ends on.
+        if (DAY.find(text)?.value?.toInt() != day.dayOfMonth || firstMonth(text, locale) != day.month) return false
         // A year not shown is the one the screen would leave out: this one.
-        val year = Regex("""\b(19|20)\d{2}\b""").find(text)?.value
+        val year = YEAR.find(text)?.value
         return year == null && day.year == today.year || year == day.year.toString()
     }
 
-    /** Whether [text] has the number [n] as itself, not inside a longer one. */
-    private fun has(text: String, n: String): Boolean = Regex("""(?<!\d)${Regex.escape(n)}(?!\d)""").containsMatchIn(text)
+    private fun firstMonth(text: String, locale: Locale): Month? = Month.entries.mapNotNull { month ->
+        val names = listOf(Locale.UK, locale).flatMap { l -> listOf(TextStyle.SHORT, TextStyle.FULL).map { month.getDisplayName(it, l).removeSuffix(".") } } + month.name.take(3)
+        names.mapNotNull { Regex("""\b${Regex.escape(it)}""", RegexOption.IGNORE_CASE).find(text)?.range?.first }.minOrNull()?.let { it to month }
+    }.minByOrNull { it.first }?.second
 
     private fun plain(text: String): String = text.replace(SPACES, " ").trim()
 
