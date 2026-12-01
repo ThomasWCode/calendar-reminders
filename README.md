@@ -3,7 +3,7 @@
 Pick an event from your Google Calendar and type the reminders you want, such as "popup 9am the day before and an email a week before". Claude turns the words into a list of reminders, and the app shows you them before and after. Nothing changes until you tap **Confirm**.
 
 - **What it changes:** one event's reminders. For a repeating event, either the one occurrence you picked or the whole series, depending on your words; if they don't say, Claude asks.
-- **How it reaches your calendar:** through the phone's own calendar storage (Android's `CalendarContract`), which Google's sync keeps in step. There's no Google sign-in. A change reaches Google at the phone's next sync, which took 2 to 3 minutes when tested.
+- **How it reaches your calendar:** through the phone's own calendar storage (Android's `CalendarContract`), which Google's sync keeps in step. There's no Google sign-in. A change reaches Google at the phone's next sync: when tested, sometimes 2 to 3 minutes, sometimes over 10.
 - **What it sends Claude:** the event's title, times, whether it repeats (and how), its current reminders, the date and time now, and what you type. Nothing else from your calendar. Claude can't edit the calendar; the app does the saving.
 
 ## What Google Calendar allows

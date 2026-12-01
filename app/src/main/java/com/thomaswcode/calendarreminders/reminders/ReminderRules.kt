@@ -41,7 +41,7 @@ object ReminderRules {
         val warnings = ArrayList<String>()
         val after = LinkedHashSet<Reminder>()
         for (wish in wishes) {
-            val minutes = minutesBefore(wish, occurrence, zone)
+            val minutes = minutesBefore(wish, occurrence, scope, zone)
             val said = say(wish, zone)
             val late = if (occurrence.allDay) minutes < ALL_DAY_LAST else minutes < 0
             when {
@@ -50,6 +50,9 @@ object ReminderRules {
                 wish.method !in calendar.methods -> problems += "$said: this calendar doesn't take ${if (wish.method == Method.Email) "email" else "popup"} reminders."
                 else -> {
                     wish.at?.takeIf { zone.rules.getTransition(it)?.isGap == true }?.let { warnings += "${ReminderText.time(it)} doesn't exist that day: the clocks go forward over it." }
+                    if (scope == Scope.Series && wish.at != null && !occurrence.allDay && !steady(occurrence, zone)) {
+                        warnings += "$said: a reminder is a fixed time before, so where the clocks change between it and the event, it goes off an hour early or late."
+                    }
                     after += Reminder(wish.method, minutes.toInt())
                 }
             }
@@ -67,13 +70,21 @@ object ReminderRules {
     /**
      * How long before the event's anchor [wish] is, in minutes; negative once it's after. An all-day
      * event's are by the clock on the wall, as Google shows them (-540 is "9am" on any day, even one
-     * the clocks change on); a timed event's are real minutes.
+     * the clocks change on). A timed event's are real minutes, but by the clock on the wall for a
+     * whole series: the clocks changing at this occurrence would put every other one an hour out.
      */
-    fun minutesBefore(wish: Wish, occurrence: Occurrence, zone: ZoneId): Long {
+    fun minutesBefore(wish: Wish, occurrence: Occurrence, scope: Scope?, zone: ZoneId): Long {
         wish.minutes?.let { return it }
         val at = requireNotNull(wish.at)
+        if (scope == Scope.Series && !occurrence.allDay) return Duration.between(at, occurrence.begin.atZone(zone).toLocalDateTime()).toMinutes()
         if (occurrence.allDay) return Duration.between(at, occurrence.startDate(zone).atStartOfDay()).toMinutes()
         return Duration.between(at.atZone(zone), occurrence.anchor(zone)).toMinutes()
+    }
+
+    /** Whether clocks never change here or where the event is, and the two are always as far apart. */
+    private fun steady(occurrence: Occurrence, zone: ZoneId): Boolean {
+        val theirs = occurrence.timeZone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: zone
+        return zone.rules.isFixedOffset && theirs.rules.isFixedOffset
     }
 
     private fun say(wish: Wish, zone: ZoneId): String {
