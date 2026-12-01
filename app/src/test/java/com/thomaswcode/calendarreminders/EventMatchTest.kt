@@ -52,6 +52,31 @@ class EventMatchTest {
     }
 
     @Test
+    fun morningAndAfternoonAreToldApart() {
+        val all = arrayOf(at("2026-12-07T02:00", 1), at("2026-12-07T14:00", 2))
+        assertEquals(listOf(2L), find("Monday, Dec 7  •  2:00–3:00 PM", *all).map { it.eventId })
+        assertEquals(listOf(1L), find("Monday, Dec 7  •  2:00–3:00 AM", *all).map { it.eventId })
+        assertEquals(listOf(2L), find("Monday, Dec 7  •  2 p.m.", *all).map { it.eventId })
+        val noon = arrayOf(at("2026-12-07T00:30", 1), at("2026-12-07T12:30", 2), at("2026-12-07T11:00", 3))
+        assertEquals(listOf(2L), find("Monday, Dec 7  •  12:30–1:30 PM", *noon).map { it.eventId })
+        assertEquals(listOf(1L), find("Monday, Dec 7  •  12:30–1:30 AM", *noon).map { it.eventId })
+        assertEquals(listOf(3L), find("Monday, Dec 7  •  11:00 AM – 1:00 PM", *noon).map { it.eventId })
+    }
+
+    @Test
+    fun theDayIsNotSeenInTheTime() {
+        val all = arrayOf(at("2026-12-07T14:00", 1), at("2026-12-14T14:00", 2), at("2026-12-15T14:00", 3))
+        assertEquals(listOf(1L), find("Monday 7 Dec  •  14:00–15:00", *all).map { it.eventId })
+    }
+
+    @Test
+    fun severalDaysAreNotATime() {
+        assertEquals(1, find("7–9 Dec", allDay(days = 3), title = "Trip").size)
+        assertEquals(1, find("Dec 7 – 9, 2026", allDay(days = 3), title = "Trip").size)
+        assertEquals(1, find("30 Dec 2026, 22:00 – 31 Dec 2026, 01:00", at("2026-12-30T22:00")).size)
+    }
+
+    @Test
     fun allDayEvents() {
         assertEquals(1, find("Monday 7 Dec", allDay(), title = "Trip").size)
         assertTrue(find("Monday 7 Dec", at("2026-12-07T14:00")).isEmpty())

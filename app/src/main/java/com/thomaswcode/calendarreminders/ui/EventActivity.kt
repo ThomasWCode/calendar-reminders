@@ -45,7 +45,8 @@ class EventActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) start()
+        // Over a rotation the model keeps what's found; a process started again has it to find.
+        if (model.matched.value == Matched.Looking) start()
         setContent {
             AppTheme {
                 val screen by model.screen.collectAsStateWithLifecycle()

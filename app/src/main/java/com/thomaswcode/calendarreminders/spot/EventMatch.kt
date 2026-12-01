@@ -4,8 +4,8 @@ import com.thomaswcode.calendarreminders.calendar.Occurrence
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
@@ -21,8 +21,11 @@ data class Spotted(
 
 /** Finds the phone's occurrence an event screen shows. Pure, for the tests. */
 object EventMatch {
-    /** The start: the first clock time, or an hour alone where it's followed by "pm" or a dash ("3–4 pm"). */
-    private val START = Regex("""(?<![\d:.])(\d{1,2}[:.]\d{2}|\d{1,2}(?=\s?(?:[ap]\.?m|[–-]\s?\d)))""", RegexOption.IGNORE_CASE)
+    private val HALF = Regex("""([ap])\.?\s?m\b""", RegexOption.IGNORE_CASE)
+
+    /** A clock time; its hour alone only where the text says am or pm ("3–4 pm"), as "7–9 Dec" is dates. */
+    private val CLOCK = Regex("""(?<![\d:.])(\d{1,2})[:.](\d{2})(?!\d)""")
+    private val HOUR = Regex("""(?<![\d:.])(\d{1,2})(?=\s?(?:[ap]\.?\s?m\b|[–-]\s?\d))""", RegexOption.IGNORE_CASE)
     private val SPACES = Regex("""[\s   ]+""")
     private val TITLE_MISSING = setOf("(no title)", "no title")
 
@@ -37,15 +40,28 @@ object EventMatch {
         return named.ifEmpty { fits }
     }
 
-    private fun saysTime(text: String, o: Occurrence, zone: ZoneId): Boolean {
-        val shown = START.find(text)?.value
-        if (o.allDay || shown == null) return o.allDay && shown == null
-        val start = o.begin.atZone(zone).toLocalDateTime()
-        val forms = listOf("HH:mm", "H:mm", "h:mm", "HH.mm") + if (start.minute == 0) listOf("h") else emptyList()
-        return forms.any { DateTimeFormatter.ofPattern(it, Locale.UK).format(start) == shown }
+    /** The start time [text] shows: where in it, and the hour and minute; null where it shows none. */
+    private fun start(text: String): Pair<Int, LocalTime>? {
+        val half = HALF.containsMatchIn(text)
+        val clock = listOfNotNull(CLOCK.find(text), if (half) HOUR.find(text) else null).minByOrNull { it.range.first } ?: return null
+        val hour = clock.groupValues[1].toInt()
+        val minute = clock.groupValues.getOrNull(2)?.toIntOrNull() ?: 0
+        // The first am or pm after it: its own, or the one said once for both ends ("3:50–4:30 pm").
+        val pm = HALF.find(text, clock.range.last)?.let { it.groupValues[1].equals("p", ignoreCase = true) }
+        val on24 = if (pm == null) hour else hour % 12 + if (pm) 12 else 0
+        if (on24 > 23 || minute > 59) return null
+        return clock.range.first to LocalTime.of(on24, minute)
     }
 
-    private fun saysDay(text: String, o: Occurrence, zone: ZoneId, today: LocalDate, locale: Locale): Boolean {
+    private fun saysTime(text: String, o: Occurrence, zone: ZoneId): Boolean {
+        val shown = start(text)?.second
+        if (o.allDay || shown == null) return o.allDay && shown == null
+        return o.begin.atZone(zone).toLocalTime().withSecond(0).withNano(0) == shown
+    }
+
+    private fun saysDay(all: String, o: Occurrence, zone: ZoneId, today: LocalDate, locale: Locale): Boolean {
+        // Before the time alone, so the 14th isn't seen in "14:00".
+        val text = start(all)?.let { all.take(it.first) } ?: all
         val day = o.startDate(zone)
         val near = when (day) {
             today -> "Today"
@@ -61,8 +77,8 @@ object EventMatch {
         return year == null && day.year == today.year || year == day.year.toString()
     }
 
-    /** Whether [text] has [token] as itself, not inside a longer number. */
-    private fun has(text: String, token: String): Boolean = Regex("""(?<![\d:.])${Regex.escape(token)}(?![\d])""").containsMatchIn(text)
+    /** Whether [text] has the number [n] as itself, not inside a longer one. */
+    private fun has(text: String, n: String): Boolean = Regex("""(?<!\d)${Regex.escape(n)}(?!\d)""").containsMatchIn(text)
 
     private fun plain(text: String): String = text.replace(SPACES, " ").trim()
 
