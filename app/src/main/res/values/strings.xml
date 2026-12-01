@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Calendar Reminders</string>
+    <string name="spot_label">Calendar Reminders button</string>
+    <string name="spot_description">Shows a button over an event in Google Calendar, to set that event\'s reminders. It watches Google Calendar only, and reads the open event\'s title, time and calendar name to find it. Nothing is sent anywhere until you ask Claude.</string>
+    <string name="spot_button">Set this event\'s reminders</string>
 </resources>

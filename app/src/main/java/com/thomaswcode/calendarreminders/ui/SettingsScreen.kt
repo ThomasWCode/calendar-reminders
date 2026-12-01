@@ -1,5 +1,7 @@
 package com.thomaswcode.calendarreminders.ui
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -24,11 +27,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thomaswcode.calendarreminders.spot.SpotService
 
 /** The API key, entered once. What's typed isn't kept over a rotation, so it never sits in saved state. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +73,28 @@ fun SettingsScreen(model: AppViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            HorizontalDivider()
+            SpotButton()
         }
     }
+}
+
+/** Whether the button over Google Calendar is on, and the way to it. */
+@Composable
+private fun SpotButton() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(SpotService.enabled(context)) }
+    LifecycleResumeEffect(Unit) {
+        on = SpotService.enabled(context)
+        onPauseOrDispose {}
+    }
+    Text("Button in Google Calendar", style = MaterialTheme.typography.titleMedium)
+    Text(
+        if (on) {
+            "On: open an event in Google Calendar and tap the bell."
+        } else {
+            "Off. Switch on \"Calendar Reminders button\" under Accessibility, Installed apps. If Android calls it a restricted setting, open this app's info, choose the menu, then \"Allow restricted settings\", and try again."
+        },
+    )
+    Button(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Open accessibility settings") }
 }

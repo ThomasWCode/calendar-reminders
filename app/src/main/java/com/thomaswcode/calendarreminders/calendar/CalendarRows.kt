@@ -38,6 +38,8 @@ object CalendarRows {
             writable = (r.int("calendar_access_level") ?: 0) >= ACCESS_CONTRIBUTOR,
             maxReminders = (r.int("maxReminders") ?: MAX_REMINDERS).coerceIn(0, MAX_REMINDERS),
             methods = methods(r["allowedReminders"]),
+            account = r["account_name"].orEmpty(),
+            primary = r.int("isPrimary") == 1,
         )
     }.associateBy { it.id }
 

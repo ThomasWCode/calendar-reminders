@@ -6,6 +6,15 @@ Pick an event from your Google Calendar and type the reminders you want, such as
 - **How it reaches your calendar:** through the phone's own calendar storage (Android's `CalendarContract`), which Google's sync keeps in step. There's no Google sign-in. A change reaches Google at the phone's next sync: when tested, sometimes 2 to 3 minutes, sometimes over 10.
 - **What it sends Claude:** the event's title, times, whether it repeats (and how), its current reminders, the date and time now, and what you type. Nothing else from your calendar. Claude can't edit the calendar; the app does the saving.
 
+## The button in Google Calendar
+
+With it switched on, opening an event in the Google Calendar app shows a translucent bell, bottom right. Tapping it opens this app's page for that event, over Google Calendar; Back, or saving, goes back there.
+
+- **To switch it on:** Settings in this app, then **Open accessibility settings**, then turn on **Calendar Reminders button**. If Android calls it a restricted setting, open this app's info page, choose the menu, then **Allow restricted settings**, and try again.
+- **What it sees:** it's an accessibility service that hears from Google Calendar only, and reads the open event's title, time and calendar name. While the bell shows, it also checks which app is in front, to take the bell down. Nothing is stored, or sent anywhere, until you ask Claude.
+- **How it finds the event:** Google Calendar's screen has no event id, so it's matched by title, time and calendar. If several fit, you pick; if none does, you can open the app's own list.
+- It depends on the layout of Google Calendar's event screen: an update to that app could stop the bell showing.
+
 ## What Google Calendar allows
 
 - A popup or an email, 0 minutes to 4 weeks before the start, and at most 5 reminders on an event. Anything else is refused, and the app says why.
@@ -13,7 +22,7 @@ Pick an event from your Google Calendar and type the reminders you want, such as
 - When you give an event reminders, its calendar's default reminders are switched off for it.
 - You can set reminders on other people's events, but a calendar you can only read may not keep them; the preview says so.
 - "This and all following" isn't supported: it would mean splitting the series in two.
-- Other occurrences you've changed separately keep their own reminders when you change the series; the preview says how many.
+- Changing a series leaves occurrences you've changed separately alone on the phone, but Google then replaces their reminders with the series' when it syncs (3 of 3 when tested). The preview says how many there are.
 
 ## Build and install
 
@@ -54,6 +63,7 @@ Lint, and everything CI runs:
 - `calendar/`: the phone's calendars (`CalendarStore`), with its rows read and written in `CalendarRows`.
 - `reminders/`: the rules and time conversion (`ReminderRules`), the words (`ReminderText`) and a request's steps from typing to saving (`RequestFlow`).
 - `claude/`: the prompt, the answer's structure and the call. The prompt and schema have golden copies in `app/src/test/resources/golden`; a test fails if one changes without the other.
+- `spot/`: the button over Google Calendar, and matching what its screen shows to an event.
 - `data/`: the encrypted key.
 - `ui/`: the screens.
 

@@ -140,7 +140,7 @@ class RequestFlowTest {
         flow.request()
         val notes = flow.state.value.proposal!!.plan.warnings
         assertTrue(notes.any { "different reminders now (Email 1 hour before)" in it })
-        assertTrue(notes.any { it.startsWith("1 occurrence was changed separately") })
+        assertTrue(notes.any { it.startsWith("1 occurrence was changed separately. Expect Google to replace its") })
         flow.confirm()
         assertEquals(listOf("save [5, 10]"), store.calls)
     }

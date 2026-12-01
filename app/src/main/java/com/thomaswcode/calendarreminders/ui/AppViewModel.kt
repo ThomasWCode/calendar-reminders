@@ -8,9 +8,12 @@ import com.thomaswcode.calendarreminders.calendar.Occurrence
 import com.thomaswcode.calendarreminders.claude.ClaudeReader
 import com.thomaswcode.calendarreminders.data.KeyStorage
 import com.thomaswcode.calendarreminders.reminders.RequestFlow
+import com.thomaswcode.calendarreminders.spot.EventMatch
+import com.thomaswcode.calendarreminders.spot.Spotted
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,6 +31,18 @@ sealed interface Screen {
     data object Settings : Screen
 
     data object Request : Screen
+}
+
+/** The event asked for from Google Calendar's screen, as it's looked for. */
+sealed interface Matched {
+    data object Looking : Matched
+
+    /** [events] it could be, the only one opened at once; [picked] once one is. */
+    data class Found(val events: List<Occurrence>, val picked: Boolean = false) : Matched
+
+    data object None : Matched
+
+    data object NoAccess : Matched
 }
 
 /** The event list as it stands. */
@@ -55,6 +70,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _notice = MutableStateFlow<String?>(null)
     val notice: StateFlow<String?> = _notice.asStateFlow()
 
+    private val _matched = MutableStateFlow<Matched>(Matched.Looking)
+    val matched: StateFlow<Matched> = _matched.asStateFlow()
+
     val keySaved: Flow<Boolean> = keys.saved
 
     private var work: Job? = null
@@ -79,6 +97,49 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 _events.update { it.copy(loading = false, access = false) }
             }
         }
+    }
+
+    /** Looks for the event Google Calendar shows ([spotted]): nearby first, then further. Opens it if only one fits. */
+    fun match(spotted: Spotted) {
+        leaveQuietly()
+        _matched.value = Matched.Looking
+        if (!store.hasAccess()) {
+            _matched.value = Matched.NoAccess
+            return
+        }
+        loading?.cancel()
+        loading = viewModelScope.launch {
+            val zone = ZoneId.systemDefault()
+            val found = try {
+                withContext(Dispatchers.IO) {
+                    EventMatch.WINDOWS_DAYS.firstNotNullOfOrNull { days ->
+                        val now = Instant.now()
+                        val all = store.occurrences(now.minus(Duration.ofDays(days)), now.plus(Duration.ofDays(days)))
+                        EventMatch.find(spotted, all, zone, LocalDate.now(zone)).takeIf { it.isNotEmpty() }
+                    }.orEmpty()
+                }
+            } catch (e: SecurityException) {
+                _matched.value = Matched.NoAccess
+                return@launch
+            }
+            when (found.size) {
+                0 -> _matched.value = Matched.None
+                1 -> pickMatched(found.single())
+                else -> _matched.value = Matched.Found(EventMatch.order(found, LocalDateTime.now(zone), zone))
+            }
+        }
+    }
+
+    /** [occurrence], one of those found, opened. */
+    fun pickMatched(occurrence: Occurrence) {
+        _matched.value = Matched.Found(listOf(occurrence), picked = true)
+        pick(occurrence)
+    }
+
+    private fun leaveQuietly() {
+        work?.cancel()
+        _flow.value = null
+        _screen.value = Screen.Events
     }
 
     fun search(query: String) = _events.update { it.copy(query = query) }

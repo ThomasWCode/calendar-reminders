@@ -57,7 +57,7 @@ class CalendarStore(context: Context) : ReminderStore {
     fun calendars(): Map<Long, CalendarInfo> = CalendarRows.calendars(
         query(
             CalendarContract.Calendars.CONTENT_URI,
-            arrayOf("_id", "calendar_displayName", "calendar_color", "account_type", "calendar_access_level", "maxReminders", "allowedReminders"),
+            arrayOf("_id", "calendar_displayName", "calendar_color", "account_type", "account_name", "isPrimary", "calendar_access_level", "maxReminders", "allowedReminders"),
             "visible = 1",
         ),
     )
