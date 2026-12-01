@@ -87,7 +87,8 @@ object EventMatch {
 
     private fun firstMonth(text: String, locale: Locale): Month? = Month.entries.mapNotNull { month ->
         val names = listOf(Locale.UK, locale).flatMap { l -> listOf(TextStyle.SHORT, TextStyle.FULL).map { month.getDisplayName(it, l).removeSuffix(".") } } + month.name.take(3)
-        names.mapNotNull { Regex("""\b${Regex.escape(it)}""", RegexOption.IGNORE_CASE).find(text)?.range?.first }.minOrNull()?.let { it to month }
+        // Whole words: "mar" isn't March in French "mardi".
+        names.mapNotNull { Regex("""(?<!\p{L})${Regex.escape(it)}(?!\p{L})""", RegexOption.IGNORE_CASE).find(text)?.range?.first }.minOrNull()?.let { it to month }
     }.minByOrNull { it.first }?.second
 
     private fun plain(text: String): String = text.replace(SPACES, " ").trim()

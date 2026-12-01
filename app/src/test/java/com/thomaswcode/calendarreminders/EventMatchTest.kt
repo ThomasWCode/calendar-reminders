@@ -113,6 +113,23 @@ class EventMatchTest {
     }
 
     @Test
+    fun monthsAreWholeWords() {
+        val december = at("2026-12-08T14:00", 1)
+        val march = at("2026-03-08T14:00", 2)
+        fun french(time: String) = EventMatch.find(Spotted("Dentist", time), listOf(december, march), LONDON, today, Locale.FRANCE).map { it.eventId }
+        assertEquals(listOf(1L), french("mardi 8 décembre  •  14:00–15:00"))
+        assertEquals(listOf(2L), french("dimanche 8 mars  •  14:00–15:00"))
+        // Every month, short and full, as English has them.
+        for (m in 1..12) {
+            val event = at("2026-%02d-08T14:00".format(m))
+            listOf("MMM", "MMMM").forEach {
+                val month = java.time.format.DateTimeFormatter.ofPattern(it, Locale.UK).format(event.begin.atZone(LONDON))
+                assertEquals(month, 1, find("Tuesday 8 $month  •  14:00–15:00", event).size)
+            }
+        }
+    }
+
+    @Test
     fun theFirstDayIsTheStart() {
         val starts7 = allDay(days = 3)
         val starts9 = allDay(LocalDate.of(2026, 12, 9)).copy(eventId = 12)
