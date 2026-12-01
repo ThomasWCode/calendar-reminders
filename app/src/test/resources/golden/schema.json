@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "reminders",
+        "question"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "question": {
+      "type": "string"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "event",
+        "occurrence",
+        "series"
+      ]
+    },
+    "reminders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "popup",
+              "email"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "minutes_before",
+              "at"
+            ]
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "kind",
+          "minutes",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "kind",
+    "summary",
+    "question",
+    "options",
+    "scope",
+    "reminders"
+  ],
+  "additionalProperties": false
+}
