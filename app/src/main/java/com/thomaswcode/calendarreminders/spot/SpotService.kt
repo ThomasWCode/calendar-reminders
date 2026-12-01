@@ -37,6 +37,9 @@ class SpotService : AccessibilityService() {
         }
     }
 
+    /** An event may be open already, with nothing to come that says so. */
+    override fun onServiceConnected() = look()
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = look()
 
     override fun onInterrupt() = Unit
