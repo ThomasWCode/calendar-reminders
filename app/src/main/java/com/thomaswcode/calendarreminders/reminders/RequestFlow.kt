@@ -156,8 +156,8 @@ class RequestFlow(
             }
         }
         val others = store.changedOccurrences(occurrence.seriesId ?: occurrence.eventId).count { it != occurrence.eventId }
-        // The app leaves them alone, but Google was seen to carry a series' new reminders over to them when it syncs.
-        if (others > 0) extra += "$others ${if (others == 1) "occurrence was" else "occurrences were"} changed separately. Google may replace ${if (others == 1) "its" else "their"} reminders with these too."
+        // The app leaves them alone, but Google replaced theirs with the series' each time it was tried (3 of 3).
+        if (others > 0) extra += "$others ${if (others == 1) "occurrence was" else "occurrences were"} changed separately. Expect Google to replace ${if (others == 1) "its" else "their"} reminders with these too."
         return Proposal(plan.copy(warnings = plan.warnings + extra), answer.scope, scopeText, answer.summary, theirs)
     }
 

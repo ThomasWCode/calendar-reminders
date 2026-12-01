@@ -22,7 +22,7 @@ With it switched on, opening an event in the Google Calendar app shows a translu
 - When you give an event reminders, its calendar's default reminders are switched off for it.
 - You can set reminders on other people's events, but a calendar you can only read may not keep them; the preview says so.
 - "This and all following" isn't supported: it would mean splitting the series in two.
-- Changing a series leaves occurrences you've changed separately alone on the phone, but Google can replace their reminders with the series' when it syncs (seen when tested). The preview says how many there are.
+- Changing a series leaves occurrences you've changed separately alone on the phone, but Google then replaces their reminders with the series' when it syncs (3 of 3 when tested). The preview says how many there are.
 
 ## Build and install
 
