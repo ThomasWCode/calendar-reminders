@@ -1,0 +1,24 @@
+# Gradle / build output
+.gradle/
+.kotlin/
+build/
+/captures/
+*.apk
+*.aab
+
+# Local configuration
+local.properties
+.idea/
+*.iml
+.DS_Store
+.externalNativeBuild/
+.cxx/
+__pycache__/
+
+# The app's own signing key: it signs an app holding an API key and calendar access, so it stays
+# out of the public repository. Without it (CI, a fresh clone) the default debug key is used.
+/app/debug.keystore
+
+# Probe output, backups and real calendar data stay on this PC.
+/private/
+/PROGRESS.md
