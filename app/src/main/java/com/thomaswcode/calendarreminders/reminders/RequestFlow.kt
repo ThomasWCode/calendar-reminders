@@ -26,7 +26,17 @@ import kotlinx.coroutines.withContext
 data class Asked(val text: String, val options: List<String>)
 
 /** A plan ready to look at: what it would change and for which occurrences. */
-data class Proposal(val plan: Plan, val scope: Scope?, val scopeText: String?, val summary: String)
+data class Proposal(
+    val plan: Plan,
+    val scope: Scope?,
+    val scopeText: String?,
+    val summary: String,
+    /** The whole series' reminders as previewed, where this occurrence has its own row; else null. */
+    val series: List<Reminder>? = null,
+) {
+    /** Whether saving would change anything: this occurrence's reminders, or the series' beside them. */
+    val changes: Boolean get() = plan.changes || (series != null && series.toSet() != plan.after.toSet())
+}
 
 /** Everything the request and preview screens show about one event. */
 data class RequestState(
@@ -131,15 +141,15 @@ class RequestFlow(
         }
         if (answer.scope != Scope.Series) return Proposal(plan, answer.scope, scopeText, answer.summary)
         val extra = ArrayList<String>()
-        occurrence.seriesId?.let { series ->
-            val theirs = read(series)
+        val theirs = occurrence.seriesId?.let(::read)
+        if (theirs != null) {
             if (theirs.toSet() != before.toSet()) {
                 extra += "The other occurrences have different reminders now (${theirs.joinToString("; ") { "${ReminderText.method(it.method)} ${ReminderText.before(it.minutes.toLong())}" }.ifEmpty { "none" }}): they get the same as this one."
             }
         }
         val others = store.changedOccurrences(occurrence.seriesId ?: occurrence.eventId).count { it != occurrence.eventId }
         if (others > 0) extra += "$others ${if (others == 1) "occurrence was" else "occurrences were"} changed separately and won't be touched."
-        return Proposal(plan.copy(warnings = plan.warnings + extra), answer.scope, scopeText, answer.summary)
+        return Proposal(plan.copy(warnings = plan.warnings + extra), answer.scope, scopeText, answer.summary, theirs)
     }
 
     /** Back from the preview, the words kept to be changed. */
@@ -148,7 +158,7 @@ class RequestFlow(
     /** Saves the proposal. Nothing is saved without this. */
     suspend fun confirm() = guarded {
         val proposal = _state.value.proposal ?: return@guarded
-        if (proposal.plan.problems.isNotEmpty() || !proposal.plan.changes) return@guarded
+        if (proposal.plan.problems.isNotEmpty() || !proposal.changes) return@guarded
         try {
             withContext(io) { save(proposal) }
             _state.update { it.copy(saved = true) }
@@ -161,11 +171,12 @@ class RequestFlow(
 
     private fun save(proposal: Proposal) {
         if (!store.stillThere(occurrence)) throw SaveProblem("This event has moved or gone since you opened it. Go back and pick it again.")
-        if (read(occurrence.eventId).toSet() != proposal.plan.before.toSet()) {
+        val series = occurrence.seriesId
+        val seriesMoved = series != null && proposal.series != null && read(series).toSet() != proposal.series.toSet()
+        if (seriesMoved || read(occurrence.eventId).toSet() != proposal.plan.before.toSet()) {
             throw SaveProblem("This event's reminders changed while you were looking. They're shown as they are now: send the request again.")
         }
         val after = proposal.plan.after
-        val series = occurrence.seriesId
         when (proposal.scope) {
             null -> store.save(listOf(occurrence.eventId), after)
             // Already a row of its own.

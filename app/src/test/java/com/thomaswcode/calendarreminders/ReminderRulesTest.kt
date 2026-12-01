@@ -126,6 +126,17 @@ class ReminderRulesTest {
     }
 
     @Test
+    fun allDayIsByTheClockOnTheWall() {
+        // The days the clocks change, 23 and 25 hours long: 9am is still 9am to Google, and the last minute 23:59.
+        listOf("2027-03-28", "2027-10-31").forEach { d ->
+            val day = allDay(LocalDate.parse(d))
+            assertEquals(d, listOf(popup(-540)), plan(at("${d}T09:00"), on = day).after)
+            assertEquals(d, listOf(popup(-1_439)), plan(at("${d}T23:59"), on = day).after)
+            assertTrue(plan(at("${LocalDate.parse(d).plusDays(1)}T00:00"), on = day).problems.isNotEmpty())
+        }
+    }
+
+    @Test
     fun allDayOnAClockChangeDay() {
         // The day before BST starts, and the day itself: midnight is still GMT.
         val day = allDay(LocalDate.of(2027, 3, 28))

@@ -146,6 +146,27 @@ class RequestFlowTest {
     }
 
     @Test
+    fun theSeriesIsChangedEvenIfThisOneAlreadyHasThem() = runTest {
+        store.kept[10] = listOf(popup(30))
+        store.kept[5] = listOf(email(60))
+        val flow = flow(Reader(reminders(Scope.Series, 30)), timed(seriesId = 5))
+        flow.request()
+        assertTrue(flow.state.value.proposal!!.changes)
+        flow.confirm()
+        assertEquals(listOf("save [5, 10]"), store.calls)
+    }
+
+    @Test
+    fun aSeriesChangedMeanwhileIsNotSaved() = runTest {
+        val flow = flow(Reader(reminders(Scope.Series, 30)), timed(seriesId = 5))
+        flow.request()
+        store.kept[5] = listOf(email(60))
+        flow.confirm()
+        assertTrue(store.calls.isEmpty())
+        assertTrue(flow.state.value.error!!.contains("changed while"))
+    }
+
+    @Test
     fun changedMeanwhileIsNotSaved() = runTest {
         val flow = flow(Reader(reminders(null, 30)))
         flow.request()

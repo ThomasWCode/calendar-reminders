@@ -161,9 +161,9 @@ private fun Preview(state: RequestState, proposal: Proposal, onConfirm: () -> Un
         plan.warnings.forEach { Text("Note: $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         plan.problems.forEach { Problem(it) }
         Problem(state.error)
-        if (plan.problems.isEmpty() && !plan.changes) Text("This is what the event has already, so there's nothing to save.")
+        if (plan.problems.isEmpty() && !proposal.changes) Text("This is what the event has already, so there's nothing to save.")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Button(onClick = onConfirm, enabled = !state.busy && plan.problems.isEmpty() && plan.changes) { Text("Confirm") }
+            Button(onClick = onConfirm, enabled = !state.busy && plan.problems.isEmpty() && proposal.changes) { Text("Confirm") }
             OutlinedButton(onClick = onEdit, enabled = !state.busy) { Text("Edit") }
             if (state.busy) CircularProgressIndicator(Modifier.size(24.dp))
         }

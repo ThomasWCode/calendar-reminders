@@ -63,6 +63,7 @@ object CalendarRows {
             timeZone = r["eventTimezone"]?.ifBlank { null },
             rule = r["rrule"]?.ifBlank { null },
             seriesId = r.long("original_id"),
+            dates = !r["rdate"].isNullOrBlank(),
         )
     }.sortedWith(compareBy({ it.begin }, { it.title }))
 

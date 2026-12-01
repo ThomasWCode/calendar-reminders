@@ -70,7 +70,7 @@ class CalendarStore(context: Context) : ReminderStore {
         }.build()
         val rows = query(
             uri,
-            arrayOf("event_id", "calendar_id", "title", "begin", "end", "allDay", "eventTimezone", "rrule", "original_id", "eventStatus"),
+            arrayOf("event_id", "calendar_id", "title", "begin", "end", "allDay", "eventTimezone", "rrule", "rdate", "original_id", "eventStatus"),
             "visible = 1",
         )
         return CalendarRows.occurrences(rows, calendars())
@@ -105,6 +105,8 @@ class CalendarStore(context: Context) : ReminderStore {
 
     override fun saveOccurrence(seriesId: Long, begin: Instant, after: List<Reminder>): Long {
         if (!exists(seriesId)) throw SaveProblem("This event is no longer in the phone's calendar.")
+        // The provider makes no exception of a series without a rule.
+        if (rule(seriesId) == null) throw SaveProblem("Android can't change just one occurrence of this event. Ask for all of them instead, or change it in Google Calendar.")
         val ops = ArrayList<ContentProviderOperation>()
         ops += ContentProviderOperation.newInsert(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_EXCEPTION_URI, seriesId))
             .withValue(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, begin.toEpochMilli())

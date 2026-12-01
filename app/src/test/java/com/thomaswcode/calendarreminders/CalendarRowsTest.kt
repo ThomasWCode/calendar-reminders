@@ -50,6 +50,13 @@ class CalendarRowsTest {
     }
 
     @Test
+    fun aListOfDatesRecursToo() {
+        val got = CalendarRows.occurrences(listOf(instance + ("rdate" to "20261207T140000Z")), CalendarRows.calendars(listOf(calendarRow))).single()
+        assertTrue(got.recurring)
+        assertNull(got.rule)
+    }
+
+    @Test
     fun reminders() {
         val got = CalendarRows.reminders(
             listOf(

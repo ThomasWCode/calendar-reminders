@@ -32,12 +32,14 @@ data class Occurrence(
     val allDay: Boolean,
     /** The event's own time zone, as the provider names it; null if it doesn't. */
     val timeZone: String?,
-    /** The series' rule; null on a one-off and on a changed occurrence. */
+    /** The series' rule; null on a one-off, on a changed occurrence, and on a series that's only a list of dates. */
     val rule: String?,
     /** Set on a changed occurrence: its series' row. */
     val seriesId: Long?,
+    /** Whether the series is, or is also, a list of dates (RDATE). */
+    val dates: Boolean = false,
 ) {
-    val recurring: Boolean get() = rule != null || seriesId != null
+    val recurring: Boolean get() = rule != null || dates || seriesId != null
 
     /** This occurrence of this row: unique in a list. */
     val key: String get() = "$eventId@${begin.toEpochMilli()}"

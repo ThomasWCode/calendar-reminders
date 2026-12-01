@@ -69,7 +69,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         loading = viewModelScope.launch {
             val now = Instant.now()
             try {
-                val found = withContext(Dispatchers.IO) { store.occurrences(now, now.plus(AHEAD)) }
+                val found = withContext(Dispatchers.IO) { store.occurrences(now.minus(PAD), now.plus(AHEAD)) }
                 val zone = ZoneId.systemDefault()
                 val today = LocalDate.now(zone)
                 // An all-day event is over at the end of its last day here, not in UTC.
@@ -139,5 +139,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         val AHEAD: Duration = Duration.ofDays(60)
+
+        /** Further back than any time zone: an all-day event's times are midnights UTC, so today's may be over there and not here. */
+        val PAD: Duration = Duration.ofDays(1)
     }
 }

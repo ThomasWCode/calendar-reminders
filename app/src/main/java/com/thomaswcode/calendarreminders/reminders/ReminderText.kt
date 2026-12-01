@@ -27,8 +27,14 @@ object ReminderText {
         "${method(reminder.method)}, ${if (occurrence.allDay && reminder.minutes <= 0) "on the day" else before(reminder.minutes.toLong())} (${at(reminder, occurrence, zone)})"
 
     fun at(reminder: Reminder, occurrence: Occurrence, zone: ZoneId): String {
-        val at = occurrence.anchor(zone).minusMinutes(reminder.minutes.toLong())
+        val at = goesOff(reminder, occurrence, zone)
         return "${DAY.format(at)}, ${TIME.format(at)}"
+    }
+
+    /** The local time [reminder] goes off: an all-day event's by the clock on the wall ([ReminderRules.minutesBefore]). */
+    fun goesOff(reminder: Reminder, occurrence: Occurrence, zone: ZoneId): LocalDateTime {
+        val minutes = reminder.minutes.toLong()
+        return if (occurrence.allDay) occurrence.startDate(zone).atStartOfDay().minusMinutes(minutes) else occurrence.anchor(zone).minusMinutes(minutes).toLocalDateTime()
     }
 
     fun method(method: Method): String = when (method) {
