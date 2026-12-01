@@ -113,7 +113,7 @@ private fun Events(state: EventsState, model: AppViewModel) {
 }
 
 @Composable
-private fun EventRow(occurrence: Occurrence, zone: ZoneId, onClick: () -> Unit) {
+fun EventRow(occurrence: Occurrence, zone: ZoneId, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Dot(occurrence)
         Spacer(Modifier.width(12.dp))

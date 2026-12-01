@@ -1,0 +1,79 @@
+package com.thomaswcode.calendarreminders
+
+import com.thomaswcode.calendarreminders.calendar.Occurrence
+import com.thomaswcode.calendarreminders.spot.EventMatch
+import com.thomaswcode.calendarreminders.spot.Spotted
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The words Google Calendar's event screen shows (seen on a phone), matched to the phone's occurrences. */
+class EventMatchTest {
+    private val today = LocalDate.of(2026, 12, 1)
+
+    private fun at(text: String, id: Long = 10) = timed(LocalDateTime.parse(text), id = id)
+
+    private fun find(time: String, vararg all: Occurrence, title: String = "Dentist", calendar: List<String> = emptyList()) =
+        EventMatch.find(Spotted(title, time, calendar), all.toList(), LONDON, today, Locale.UK)
+
+    @Test
+    fun todayTomorrowYesterday() {
+        val all = arrayOf(at("2026-12-01T15:50", 1), at("2026-12-02T15:50", 2), at("2026-11-30T15:50", 3))
+        assertEquals(listOf(1L), find("Today  •  15:50–16:50", *all).map { it.eventId })
+        assertEquals(listOf(2L), find("Tomorrow  •  15:50–16:50", *all).map { it.eventId })
+        assertEquals(listOf(3L), find("Yesterday  •  15:50–16:50", *all).map { it.eventId })
+    }
+
+    @Test
+    fun dates() {
+        val all = arrayOf(at("2026-12-07T14:00", 1), at("2026-12-17T14:00", 2), at("2027-12-07T14:00", 3))
+        assertEquals(listOf(1L), find("Monday 7 Dec  •  14:00–15:00", *all).map { it.eventId })
+        assertEquals(listOf(2L), find("Thursday, 17 December  •  14:00 – 15:00", *all).map { it.eventId })
+        assertEquals(listOf(3L), find("Tuesday 7 Dec 2027  •  14:00–15:00", *all).map { it.eventId })
+    }
+
+    @Test
+    fun theStartIsMatchedNotTheEnd() {
+        val all = arrayOf(at("2026-12-07T14:00", 1), at("2026-12-07T15:00", 2), at("2026-12-07T04:00", 3))
+        assertEquals(listOf(1L), find("Monday 7 Dec  •  14:00–15:00", *all).map { it.eventId })
+        assertEquals(listOf(2L), find("Monday 7 Dec  •  15:00–16:00", *all).map { it.eventId })
+        assertEquals(listOf(3L), find("Monday 7 Dec  •  04:00–05:00", *all).map { it.eventId })
+    }
+
+    @Test
+    fun twelveHourClock() {
+        assertEquals(1, find("Monday, Dec 7  •  2:00–3:00 PM", at("2026-12-07T14:00")).size)
+        assertEquals(1, find("Monday, Dec 7  •  2–3\u202fPM", at("2026-12-07T14:00")).size)
+        assertEquals(1, find("Monday, Dec 7  •  2 PM", at("2026-12-07T14:00")).size)
+        assertTrue(find("Monday, Dec 7  •  2 PM", at("2026-12-07T14:30")).isEmpty())
+    }
+
+    @Test
+    fun allDayEvents() {
+        assertEquals(1, find("Monday 7 Dec", allDay(), title = "Trip").size)
+        assertTrue(find("Monday 7 Dec", at("2026-12-07T14:00")).isEmpty())
+        assertTrue(find("Monday 7 Dec  •  14:00–15:00", allDay(), title = "Trip").isEmpty())
+        // Several days: "Monday 7 – Wednesday 9 Dec" shows no clock.
+        assertEquals(1, find("Monday 7 – Wednesday 9 Dec", allDay(days = 3), title = "Trip").size)
+    }
+
+    @Test
+    fun titles() {
+        val event = at("2026-12-07T14:00").copy(title = "Dentist  (check-up)")
+        assertEquals(1, find("Monday 7 Dec  •  14:00–15:00", event, title = "Dentist\u00a0(check-up) ").size)
+        assertTrue(find("Monday 7 Dec  •  14:00–15:00", event, title = "Dentist").isEmpty())
+        assertEquals(1, find("Monday 7 Dec  •  14:00–15:00", event.copy(title = ""), title = "(No title)").size)
+    }
+
+    @Test
+    fun twoAlikeAreToldApartByTheCalendarOrBothGiven() {
+        val mine = at("2026-12-07T14:00", 1)
+        val theirs = timed(calendar = CALENDAR.copy(id = 2, name = "Family"), id = 2)
+        val time = "Monday 7 Dec  •  14:00–15:00"
+        assertEquals(listOf(2L), find(time, mine, theirs, calendar = listOf("Family", "someone@example.com")).map { it.eventId })
+        assertEquals(listOf(1L, 2L), find(time, mine, theirs, calendar = listOf("My calendar")).map { it.eventId })
+    }
+}
