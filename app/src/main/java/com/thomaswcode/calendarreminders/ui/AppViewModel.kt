@@ -13,6 +13,7 @@ import com.thomaswcode.calendarreminders.spot.Spotted
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -109,17 +110,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         loading?.cancel()
         loading = viewModelScope.launch {
             val zone = ZoneId.systemDefault()
-            val found = withContext(Dispatchers.IO) {
-                EventMatch.WINDOWS_DAYS.firstNotNullOfOrNull { days ->
-                    val now = Instant.now()
-                    val all = store.occurrences(now.minus(Duration.ofDays(days)), now.plus(Duration.ofDays(days)))
-                    EventMatch.find(spotted, all, zone, LocalDate.now(zone)).takeIf { it.isNotEmpty() }
-                }.orEmpty()
+            val found = try {
+                withContext(Dispatchers.IO) {
+                    EventMatch.WINDOWS_DAYS.firstNotNullOfOrNull { days ->
+                        val now = Instant.now()
+                        val all = store.occurrences(now.minus(Duration.ofDays(days)), now.plus(Duration.ofDays(days)))
+                        EventMatch.find(spotted, all, zone, LocalDate.now(zone)).takeIf { it.isNotEmpty() }
+                    }.orEmpty()
+                }
+            } catch (e: SecurityException) {
+                _matched.value = Matched.NoAccess
+                return@launch
             }
             when (found.size) {
                 0 -> _matched.value = Matched.None
                 1 -> pickMatched(found.single())
-                else -> _matched.value = Matched.Found(EventMatch.order(found, java.time.LocalDateTime.now(zone), zone))
+                else -> _matched.value = Matched.Found(EventMatch.order(found, LocalDateTime.now(zone), zone))
             }
         }
     }

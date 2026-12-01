@@ -1,12 +1,14 @@
 package com.thomaswcode.calendarreminders.spot
 
 import com.thomaswcode.calendarreminders.calendar.Occurrence
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 
 /** What Google Calendar's event screen shows of an event: never an id, so it's matched by its words. */
 data class Spotted(
@@ -64,13 +66,10 @@ object EventMatch {
 
     private fun plain(text: String): String = text.replace(SPACES, " ").trim()
 
-    /** The words of [spotted]'s title, to look for where nothing fits. */
-    fun query(spotted: Spotted): String = plain(spotted.title)
-
-    /** How far from now to look first, and then. */
+    /** How far from now to look, in days: near, and then further if nothing there fits. */
     val WINDOWS_DAYS = listOf(60L, 400L)
 
-    /** For a candidate list: when each is. */
+    /** The ones found, the nearest to [now] first. */
     fun order(found: List<Occurrence>, now: LocalDateTime, zone: ZoneId): List<Occurrence> =
-        found.sortedBy { kotlin.math.abs(java.time.Duration.between(now, it.anchor(zone).toLocalDateTime()).toMinutes()) }
+        found.sortedBy { abs(Duration.between(now, it.anchor(zone).toLocalDateTime()).toMinutes()) }
 }

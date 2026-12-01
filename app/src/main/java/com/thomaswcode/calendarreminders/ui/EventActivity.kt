@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +13,8 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,8 +23,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,7 +64,10 @@ class EventActivity : ComponentActivity() {
                 }
                 when (screen) {
                     Screen.Request -> RequestScreen(model)
-                    Screen.Settings -> SettingsScreen(model)
+                    Screen.Settings -> {
+                        BackHandler { model.leaveSettings() }
+                        SettingsScreen(model)
+                    }
                     Screen.Events -> Matching(matched)
                 }
             }
@@ -104,7 +108,7 @@ class EventActivity : ComponentActivity() {
         LazyColumn {
             item { Text("Which of these is it?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp)) }
             items(events, key = { it.key }) {
-                Column(Modifier.padding(horizontal = 0.dp)) {
+                Column {
                     Text(ReminderText.day(it.startDate(zone)), modifier = Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.labelMedium)
                     EventRow(it, zone) { model.pickMatched(it) }
                 }

@@ -7,6 +7,9 @@ object EventScreen {
     const val PACKAGE = "com.google.android.calendar"
     private const val ID = "$PACKAGE:id/"
 
+    /** How far above a row's first line its description is looked for. */
+    private const val UP = 3
+
     /** Whether [root] is an event's screen: its close and edit buttons, or its title and time. */
     fun isEvent(root: AccessibilityNodeInfo): Boolean =
         root.packageName == PACKAGE && node(root, "cancel") != null && (node(root, "info_action_edit") != null || node(root, "time") != null)
@@ -21,9 +24,9 @@ object EventScreen {
 
     /** "Calendar Name\nMy calendar\naccount": the description of its row, without its first line. */
     private fun calendar(root: AccessibilityNodeInfo): List<String> {
-        val rows = root.findAccessibilityNodeInfosByViewId(ID + "first_line_text").orEmpty().mapNotNull { it.parent }
-        return rows.firstNotNullOfOrNull { row ->
-            val lines = row.contentDescription?.toString()?.lines().orEmpty()
+        val rows = root.findAccessibilityNodeInfosByViewId(ID + "first_line_text").orEmpty()
+        return rows.firstNotNullOfOrNull { line ->
+            val lines = generateSequence(line.parent) { it.parent }.take(UP).firstNotNullOfOrNull { it.contentDescription }?.toString()?.lines().orEmpty()
             lines.drop(1).takeIf { lines.size >= 2 && lines.any { l -> '@' in l } }
         }.orEmpty()
     }
