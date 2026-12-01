@@ -42,6 +42,21 @@ class ReminderRulesTest {
     }
 
     @Test
+    fun aSeriesIsByTheClockOnTheWallSoOtherWeeksAreRight() {
+        // BST starts that morning, so only 28 hours pass; every other Sunday it's 29.
+        val sunday = timed(LocalDateTime.of(2027, 3, 28, 14, 0), rule = "FREQ=WEEKLY;BYDAY=SU")
+        val plan = plan(at("2027-03-27T09:00"), on = sunday, scope = Scope.Series)
+        assertEquals(listOf(popup(29 * 60)), plan.after)
+        assertTrue(plan.warnings.any { "hour early or late" in it })
+        // This one alone gets the real length, and needs no warning.
+        val alone = plan(at("2027-03-27T09:00"), on = sunday, scope = Scope.Occurrence)
+        assertEquals(listOf(popup(28 * 60)), alone.after)
+        assertTrue(alone.warnings.isEmpty())
+        // Nor does a length of time.
+        assertTrue(plan(before(60), on = sunday, scope = Scope.Series).warnings.isEmpty())
+    }
+
+    @Test
     fun clocksGoingBackGiveAnHour() {
         // And ends on Sunday 31 October 2027.
         val monday = timed(LocalDateTime.of(2027, 11, 1, 9, 0))

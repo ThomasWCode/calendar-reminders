@@ -107,7 +107,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val flow = _flow.value ?: return@launch
         flow.confirm()
         if (flow.state.value.saved) {
-            _notice.value = "Saved. Google gets it at the phone's next sync, usually within a few minutes."
+            _notice.value = "Saved. Google gets it at the phone's next sync."
             leave()
         }
     }
